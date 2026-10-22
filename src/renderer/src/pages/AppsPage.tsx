@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { FolderKey, FolderOpen } from 'lucide-react'
 
-import { APP_IDS, APPS, CATEGORY_IDS, CATEGORY_LABELS, type AppId } from '@shared/apps'
+import { APP_IDS, APPS, CATEGORY_IDS, CATEGORY_LABELS, isWritable, type AppId } from '@shared/apps'
 import { isHealthProblem, type AppHealth, type AppStatus } from '@shared/ipc'
 import type { AppConfig, Store } from '@shared/store/types'
 
@@ -38,6 +38,7 @@ const HEALTH_LABELS: Record<AppHealth, string> = {
   'config-not-found': 'Config not found',
   'config-path-required': 'Needs a config path',
   'grant-required': 'Needs access',
+  'read-only': 'Built in',
   'config-unreadable': 'Config unreadable',
   'config-unparseable': 'Config could not be parsed'
 }
@@ -51,7 +52,8 @@ const HEALTH_LABELS: Record<AppHealth, string> = {
  * config location for unikeys to have found.
  */
 function healthTone(health: AppHealth): { text: string; dot: string; message: string } {
-  if (health === 'ok')
+  // A read-only app is as ready as it will ever be, so it reads as good news.
+  if (health === 'ok' || health === 'read-only')
     return { text: 'text-agree', dot: 'bg-agree', message: 'text-muted-foreground' }
   // The explanation of a config unikeys could not use is the one message worth
   // full contrast — it is the only one that asks the user to do something. The
@@ -278,44 +280,53 @@ function AppRow({
               app sharing a format, and answers a question the user
               only asks once. */}
           {status.defaultsAvailability !== 'complete' && status.defaultsNote && (
-            <Disclosure summary="Why some defaults are missing">
+            <Disclosure
+              summary={
+                isWritable(app)
+                  ? 'Why some defaults are missing'
+                  : 'Where these shortcuts come from'
+              }
+            >
               <p className="mt-1.5">{status.defaultsNote}</p>
             </Disclosure>
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 group-data-[enabled=false]:opacity-55">
-          {canGrant ? (
-            // One button, because under sandbox there is only one thing to ask.
-            // Choosing where a config lives and letting unikeys in are answered
-            // by the same panel and cannot differ: a folder the user names but
-            // does not grant is a folder unikeys cannot open. Offering "Grant
-            // access" and "Choose config" side by side asked one question twice
-            // and let the second answer quietly replace the first.
-            //
-            // The primary action while access is missing, because it is the one
-            // thing standing between the user and a working column — and a
-            // quiet one once granted, since re-pointing is the rare case.
-            <Button
-              size="xs"
-              variant={needsGrant ? 'default' : 'ghost'}
-              onClick={() => onGrant(app, status.grantPath)}
-            >
-              <FolderKey />
-              {grantLabel}
-            </Button>
-          ) : (
-            <Button size="xs" variant="ghost" onClick={() => onChoosePath(app)}>
-              <FolderOpen />
-              Choose config
-            </Button>
-          )}
-          {config.configPath && (
-            <Button size="xs" variant="ghost" onClick={() => onClearPath(app)}>
-              Reset location
-            </Button>
-          )}
-        </div>
+        {/* No config means nothing to point at or grant, so no buttons at all. */}
+        {isWritable(app) && (
+          <div className="flex shrink-0 items-center gap-1 group-data-[enabled=false]:opacity-55">
+            {canGrant ? (
+              // One button, because under sandbox there is only one thing to ask.
+              // Choosing where a config lives and letting unikeys in are answered
+              // by the same panel and cannot differ: a folder the user names but
+              // does not grant is a folder unikeys cannot open. Offering "Grant
+              // access" and "Choose config" side by side asked one question twice
+              // and let the second answer quietly replace the first.
+              //
+              // The primary action while access is missing, because it is the one
+              // thing standing between the user and a working column — and a
+              // quiet one once granted, since re-pointing is the rare case.
+              <Button
+                size="xs"
+                variant={needsGrant ? 'default' : 'ghost'}
+                onClick={() => onGrant(app, status.grantPath)}
+              >
+                <FolderKey />
+                {grantLabel}
+              </Button>
+            ) : (
+              <Button size="xs" variant="ghost" onClick={() => onChoosePath(app)}>
+                <FolderOpen />
+                Choose config
+              </Button>
+            )}
+            {config.configPath && (
+              <Button size="xs" variant="ghost" onClick={() => onClearPath(app)}>
+                Reset location
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </li>
   )
@@ -388,6 +399,10 @@ function RequestApp(): React.JSX.Element {
  */
 function ConfigPath({ status }: { status: AppStatus }): React.JSX.Element | null {
   if (status.health === 'config-path-required') return null
+
+  // An app with no config at all has no path to name, found or not — the
+  // message beside it already says its shortcuts are built in.
+  if (!isWritable(status.app)) return null
 
   // A fifth claim, and the same reasoning: unikeys has not looked, so "Looked
   // in" would be a lie about a search the sandbox never let it run — and the

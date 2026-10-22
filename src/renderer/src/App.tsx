@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 
 import { CATALOGUE, actionById } from '@shared/catalogue'
-import { APP_IDS, type AppId } from '@shared/apps'
+import { APP_IDS, isWritable, type AppId } from '@shared/apps'
 import { parseCanonical, type Chord } from '@shared/chord'
 import {
   isHealthProblem,
@@ -793,8 +793,9 @@ function App(): React.JSX.Element {
           from={copying}
           // The columns on screen, minus the source. A disabled app has no
           // column, so offering it would copy into something the user cannot
-          // see the result in.
-          candidates={view.apps.filter((app) => app !== copying)}
+          // see the result in. A read-only app can be a source but never takes
+          // a copy, so it is not offered as a target either.
+          candidates={view.apps.filter((app) => app !== copying && isWritable(app))}
           changeCount={(to) => plannedCopy(state, CATALOGUE, copying, to).length}
           onCopy={(to) => {
             dispatch({ type: 'copyBindings', from: copying, to })

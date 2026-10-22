@@ -9,6 +9,7 @@
 
 import { APPS, type AppId, type FormatId } from '../apps'
 import { claudeCodeAdapter } from './claude-code'
+import { claudeDesktopAdapter } from './claude-desktop'
 import { cmuxAdapter } from './cmux'
 import { codexAdapter } from './codex'
 import { ghosttyAdapter } from './ghostty'
@@ -26,6 +27,7 @@ export const ADAPTERS: Record<FormatId, Adapter> = {
   'zed-keymap': zedAdapter,
   'codex-keybindings': codexAdapter,
   'claude-code-keybindings': claudeCodeAdapter,
+  'claude-desktop-builtin': claudeDesktopAdapter,
   'ghostty-config': ghosttyAdapter,
   'cmux-config': cmuxAdapter,
   'iterm2-dynamic-profile': iterm2Adapter,

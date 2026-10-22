@@ -59,6 +59,12 @@ export type AppHealth =
    * either way, so `message` carries which one happened.
    */
   | 'grant-required'
+  /**
+   * The app keeps its shortcuts nowhere unikeys can write, so its column is its
+   * shipped defaults and nothing more. Not a problem and not a question: there
+   * is no config to find, grant or create. Claude Desktop is the only app here.
+   */
+  | 'read-only'
   | 'config-unreadable'
   | 'config-unparseable'
 
@@ -83,7 +89,8 @@ export function isHealthProblem(health: AppHealth): boolean {
     health !== 'not-installed' &&
     health !== 'config-not-created' &&
     health !== 'config-path-required' &&
-    health !== 'grant-required'
+    health !== 'grant-required' &&
+    health !== 'read-only'
   )
 }
 

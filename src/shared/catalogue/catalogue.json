@@ -44,7 +44,8 @@
         "zed": "editor::Undo",
         "webstorm": "$Undo",
         "intellij": "$Undo",
-        "pycharm": "$Undo"
+        "pycharm": "$Undo",
+        "claude-desktop": "edit.undo"
       }
     },
     {
@@ -60,6 +61,7 @@
         "webstorm": "$Copy",
         "intellij": "$Copy",
         "pycharm": "$Copy",
+        "claude-desktop": "edit.copy",
         "ghostty": "copy_to_clipboard",
         "iterm2": "menu:copy",
         "warp": "terminal:copy"
@@ -78,6 +80,7 @@
         "webstorm": "$Paste",
         "intellij": "$Paste",
         "pycharm": "$Paste",
+        "claude-desktop": "edit.paste",
         "ghostty": "paste_from_clipboard",
         "iterm2": "menu:paste",
         "warp": "terminal:paste"
@@ -96,6 +99,7 @@
         "webstorm": "$SelectAll",
         "intellij": "$SelectAll",
         "pycharm": "$SelectAll",
+        "claude-desktop": "edit.selectAll",
         "ghostty": "select_all",
         "iterm2": "menu:select-all",
         "warp": "terminal:select_all_blocks"
@@ -206,6 +210,7 @@
         "webstorm": "GotoAction",
         "intellij": "GotoAction",
         "pycharm": "GotoAction",
+        "claude-desktop": "view.commandPalette",
         "cmux": "commandPalette",
         "warp": "workspace:toggle_command_palette",
         "obsidian": "command-palette:open"
@@ -393,11 +398,12 @@
         "webstorm": "CloseContent",
         "intellij": "CloseContent",
         "pycharm": "CloseContent",
+        "codex": "closeTab",
+        "claude-desktop": "file.close",
         "ghostty": "close_surface",
         "cmux": "closeTab",
         "iterm2": "menu:close",
-        "obsidian": "workspace:close",
-        "codex": "closeTab"
+        "obsidian": "workspace:close"
       }
     },
     {
@@ -413,6 +419,7 @@
         "webstorm": "ToggleFullScreen",
         "intellij": "ToggleFullScreen",
         "pycharm": "ToggleFullScreen",
+        "claude-desktop": "view.fullScreen",
         "ghostty": "toggle_fullscreen",
         "cmux": "toggleFullScreen",
         "iterm2": "action:toggle-fullscreen"
@@ -431,6 +438,7 @@
         "webstorm": "SplitVertically",
         "intellij": "SplitVertically",
         "pycharm": "SplitVertically",
+        "claude-desktop": "splitView.newRight",
         "ghostty": "new_split:right",
         "cmux": "splitRight",
         "iterm2": "action:split-vertically",
@@ -451,6 +459,7 @@
         "webstorm": "SplitHorizontally",
         "intellij": "SplitHorizontally",
         "pycharm": "SplitHorizontally",
+        "claude-desktop": "splitView.newBelow",
         "ghostty": "new_split:down",
         "cmux": "splitDown",
         "iterm2": "action:split-horizontally",
@@ -534,6 +543,7 @@
         "webstorm": "NextSplitter",
         "intellij": "NextSplitter",
         "pycharm": "NextSplitter",
+        "claude-desktop": "splitView.focusNext",
         "ghostty": "goto_split:next",
         "cmux": "focusNextPane",
         "iterm2": "action:next-pane",
@@ -552,6 +562,7 @@
         "webstorm": "PrevSplitter",
         "intellij": "PrevSplitter",
         "pycharm": "PrevSplitter",
+        "claude-desktop": "splitView.focusPrevious",
         "ghostty": "goto_split:previous",
         "cmux": "focusPreviousPane",
         "iterm2": "action:previous-pane",
@@ -571,6 +582,7 @@
         "webstorm": "EditorIncreaseFontSize",
         "intellij": "EditorIncreaseFontSize",
         "pycharm": "EditorIncreaseFontSize",
+        "claude-desktop": "view.zoomIn",
         "ghostty": "increase_font_size:1",
         "cmux": "increaseWorkspaceTerminalFontSize",
         "iterm2": "menu:make-text-bigger",
@@ -590,6 +602,7 @@
         "webstorm": "EditorDecreaseFontSize",
         "intellij": "EditorDecreaseFontSize",
         "pycharm": "EditorDecreaseFontSize",
+        "claude-desktop": "view.zoomOut",
         "ghostty": "decrease_font_size:1",
         "cmux": "decreaseWorkspaceTerminalFontSize",
         "iterm2": "menu:make-text-smaller",
@@ -609,6 +622,7 @@
         "webstorm": "EditorResetFontSize",
         "intellij": "EditorResetFontSize",
         "pycharm": "EditorResetFontSize",
+        "claude-desktop": "view.actualSize",
         "ghostty": "reset_font_size",
         "cmux": "resetWorkspaceTerminalFontSize",
         "iterm2": "menu:make-text-normal-size",
@@ -628,7 +642,8 @@
         "webstorm": "ActivateTerminalToolWindow",
         "intellij": "ActivateTerminalToolWindow",
         "pycharm": "ActivateTerminalToolWindow",
-        "codex": "toggleTerminal"
+        "codex": "toggleTerminal",
+        "claude-desktop": "view.terminal"
       }
     },
     {
@@ -675,7 +690,8 @@
       "name": "New Session/Task",
       "category": "agent",
       "commands": {
-        "codex": "newTask"
+        "codex": "newTask",
+        "claude-desktop": "file.newSession"
       }
     },
     {

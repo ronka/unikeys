@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- A stand-in bundle, not a real application. unikeys' install detection is
+     existsSync on the bundle path, so this is all it takes to make the column
+     appear. Claude Desktop has no config file, so this bundle is the whole of
+     its part in the tree. See ../../README.md. -->
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>com.anthropic.claudefordesktop</string>
+	<key>CFBundleName</key>
+	<string>Claude</string>
+	<key>CFBundleShortVersionString</key>
+	<string>3.6556.1</string>
+</dict>
+</plist>

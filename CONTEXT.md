@@ -1,20 +1,24 @@
 # unikeys
 
-One table for every keybinding across fifteen macOS apps. unikeys holds its own record of
+One table for every keybinding across sixteen macOS apps. unikeys holds its own record of
 what each action should be bound to in each app, and writes that record into those apps'
-real config files.
+real config files — every app but Claude Desktop, whose column is read-only.
 
-### Support boundary: Codex and Claude Code, not Claude Desktop
+### Support boundary: Claude Code and Claude Desktop are two columns
 
-The **Agents** category (see [[app]]) holds two columns: **Codex**, the Codex workspace
+The **Agents** category (see [[app]]) holds three columns: **Codex**, the Codex workspace
 inside the ChatGPT desktop app (`$CODEX_HOME/keybindings.json`, a private and
-undocumented format verified against a pinned ChatGPT version), and **Claude Code**, the
+undocumented format verified against a pinned ChatGPT version); **Claude Code**, the
 standalone terminal interface (`~/.claude/keybindings.json`, Anthropic's officially
-documented contract). "Claude Code" always means the terminal program — never Claude
-Desktop's Chat, Cowork, or Code-tab shortcuts, which are a distinct, currently
-unsupported surface with no stable file or API to write to. Do not use the bare name
-"Claude" where "Claude Code" is meant; the ambiguity is exactly the mistake this
-boundary exists to prevent.
+documented contract); and **Claude Desktop**, the desktop app. "Claude Code" always means
+the terminal program, and its keybindings file does not apply to Claude Desktop.
+
+Claude Desktop's shortcuts are accelerators compiled into its own menu template, with no
+file or API to write to, so its column is **read-only**: it shows the built-in shortcuts
+read from a pinned app version, its cells cannot be edited, and Match and copy never
+write to it — though its column can be copied _from_. Do not use the bare name "Claude"
+for either column; the ambiguity is exactly the mistake this boundary exists to
+prevent.
 
 ## Language
 
@@ -27,7 +31,8 @@ never an app's command name.
 _Avoid_: Command, shortcut, binding
 
 **App**:
-One of the fifteen supported programs unikeys writes config for. A column of the table.
+One of the sixteen supported programs. A column of the table. unikeys writes config for
+all of them but a read-only app, whose column only shows its built-in shortcuts.
 _Avoid_: Editor, target, client
 
 **Chord**:

@@ -21,6 +21,7 @@ export const APP_IDS = [
   'pycharm',
   'codex',
   'claude-code',
+  'claude-desktop',
   'ghostty',
   'cmux',
   'iterm2',
@@ -53,6 +54,7 @@ export type FormatId =
   | 'zed-keymap'
   | 'codex-keybindings'
   | 'claude-code-keybindings'
+  | 'claude-desktop-builtin'
   | 'ghostty-config'
   | 'cmux-config'
   | 'iterm2-dynamic-profile'
@@ -114,6 +116,14 @@ export interface AppDescriptor {
   installPaths: string[]
   /** What the user must do for a written config to take effect. */
   reloadHint: string
+  /**
+   * True for an app whose shortcuts unikeys can show but never change, because
+   * the app keeps them nowhere a program can write. Claude Desktop is the only
+   * one: its shortcuts are compiled into its menu template. Such an app has no
+   * config to read, grant or create — its column is its shipped defaults, its
+   * cells cannot be edited, and Match and copy never write to it.
+   */
+  readOnly?: true
 }
 
 export const APPS: Record<AppId, AppDescriptor> = {
@@ -258,8 +268,8 @@ export const APPS: Record<AppId, AppDescriptor> = {
     // macOS app bundle. `~/.claude` covers version managers and nonstandard
     // executable installs once Claude Code has initialized its user config.
     // Deliberately excludes `/Applications/Claude.app`: Desktop alone does not
-    // make the terminal's keybindings apply to Desktop, and this column must
-    // never be mistaken for Claude Desktop support.
+    // make the terminal's keybindings apply to Desktop. Desktop has its own,
+    // read-only column below.
     installPaths: [
       '/opt/homebrew/bin/claude',
       '/usr/local/bin/claude',
@@ -267,6 +277,19 @@ export const APPS: Record<AppId, AppDescriptor> = {
       '~/.claude'
     ],
     reloadHint: 'Claude Code picks up keybindings.json automatically; no restart needed.'
+  },
+  'claude-desktop': {
+    id: 'claude-desktop',
+    name: 'Claude Desktop',
+    format: 'claude-desktop-builtin',
+    category: 'agent',
+    // No file holds Claude Desktop's shortcuts: they are accelerators in the
+    // app's own menu template. So there is nothing to look in, grant or create.
+    configPaths: [],
+    grantPath: null,
+    installPaths: ['/Applications/Claude.app', '~/Applications/Claude.app'],
+    reloadHint: "Claude Desktop's shortcuts are built into the app and cannot be changed.",
+    readOnly: true
   },
   ghostty: {
     id: 'ghostty',
@@ -340,6 +363,11 @@ export const APPS: Record<AppId, AppDescriptor> = {
 
 export function appName(id: AppId): string {
   return APPS[id].name
+}
+
+/** Whether unikeys may change this app's shortcuts. See `readOnly`. */
+export function isWritable(id: AppId): boolean {
+  return APPS[id].readOnly !== true
 }
 
 export function isAppId(value: unknown): value is AppId {

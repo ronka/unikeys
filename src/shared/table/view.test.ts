@@ -315,3 +315,31 @@ describe('the first-run import summary', () => {
     })
   })
 })
+
+describe('a read-only column', () => {
+  const toggle: Catalogue['actions'][number] = {
+    id: 'terminal.toggle',
+    name: 'Toggle Terminal Panel',
+    category: 'terminal',
+    commands: {
+      vscode: 'workbench.action.terminal.toggleTerminal',
+      cursor: 'workbench.action.terminal.toggleTerminal',
+      'claude-desktop': 'view.terminal'
+    }
+  }
+
+  it('shows its chord without making the row divergent', () => {
+    const state = createTableState(
+      storeWith({
+        'terminal.toggle': {
+          vscode: { chord: 'ctrl+`', origin: 'imported' },
+          cursor: { chord: 'ctrl+`', origin: 'imported' },
+          'claude-desktop': { chord: 'cmd+j', origin: 'default' }
+        }
+      })
+    )
+    const row = buildRowView(state, toggle, ALL_APPS)
+    expect(row.cells['claude-desktop']).toMatchObject({ kind: 'bound', display: '⌘J' })
+    expect(row.divergent).toBe(false)
+  })
+})

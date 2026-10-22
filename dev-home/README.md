@@ -1,9 +1,13 @@
-# dev-home — a home directory with all fifteen apps in it
+# dev-home — a home directory with all sixteen apps in it
 
 This tree is a stand-in macOS home directory. Every app unikeys supports has its
 config file here, at the exact path `APPS` looks for it, plus a stand-in
 `.app` bundle under `Applications/` so install detection finds it. Nothing in
 here is installed and nothing needs to be.
+
+Claude Desktop is the exception: it keeps its shortcuts in its own bundle, not in
+any file, so `Applications/Claude.app` is all the tree holds for it and its column
+is its built-in shortcuts.
 
 ```bash
 npm run dev:apps            # run unikeys against this tree

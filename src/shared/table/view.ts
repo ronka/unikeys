@@ -13,7 +13,7 @@
  *   no equivalent for it.
  */
 
-import { APP_IDS, type AppId } from '../apps'
+import { APP_IDS, isWritable, type AppId } from '../apps'
 import { formatDisplay, type Chord } from '../chord'
 import {
   CATEGORIES,
@@ -98,7 +98,9 @@ export function buildRowView(
   const cells: Partial<Record<AppId, CellState>> = {}
   for (const app of apps) cells[app] = buildCellState(state, action, app)
 
-  const comparable = apps.filter((app) => isMapped(action, app))
+  // A read-only app is shown but not compared: a disagreement nothing can
+  // settle would mark the row divergent for good.
+  const comparable = apps.filter((app) => isMapped(action, app) && isWritable(app))
   // A row only one app can express has nothing to disagree with.
   const divergent =
     comparable.length > 1 &&

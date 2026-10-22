@@ -20,7 +20,7 @@ import { join, resolve } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { adapterFor } from '../shared/adapters'
-import { APP_IDS, type AppId } from '../shared/apps'
+import { APP_IDS, isWritable, type AppId } from '../shared/apps'
 import { CATALOGUE } from '../shared/catalogue'
 import { NO_GRANTS, type ConfigLocation } from '../shared/store/types'
 import { isInstalled } from './apps-service'
@@ -36,6 +36,12 @@ const DEV_HOME = resolve(__dirname, '..', '..', 'dev-home')
  * rather than fixed, because that state is worth having a column in.
  */
 const NO_CONFIG_YET: readonly AppId[] = ['kiro']
+
+/**
+ * The apps with a config file to stand in for. A read-only app keeps its
+ * shortcuts in its own bundle, so its stand-in bundle is all the tree holds.
+ */
+const WITH_CONFIG = APP_IDS.filter((app) => isWritable(app))
 
 /**
  * Obsidian keeps its hotkeys inside a vault and has no standard location, so
@@ -83,7 +89,7 @@ describe('dev-home', () => {
     expect(isInstalled(app)).toBe(true)
   })
 
-  it.each(APP_IDS.filter((app) => !NO_CONFIG_YET.includes(app)))(
+  it.each(WITH_CONFIG.filter((app) => !NO_CONFIG_YET.includes(app)))(
     'has a config %s can be read from',
     (app) => {
       const read = readConfig(app, locationOf(app))
@@ -93,7 +99,7 @@ describe('dev-home', () => {
     }
   )
 
-  it.each(APP_IDS.filter((app) => !NO_CONFIG_YET.includes(app)))(
+  it.each(WITH_CONFIG.filter((app) => !NO_CONFIG_YET.includes(app)))(
     'has a config %s parses to at least one binding it maps',
     (app) => {
       const read = readConfig(app, locationOf(app))
@@ -124,7 +130,7 @@ describe('dev-home', () => {
   it('grants every app the tree root under simulated sandbox', () => {
     // One entry covers every app because `coveredByGrant` is containment
     // based — but each app still needs its own, since grants are per app.
-    for (const app of APP_IDS) {
+    for (const app of WITH_CONFIG) {
       expect(Object.keys(SEED.apps[app].grants)).toEqual(['{{HOME}}'])
     }
   })

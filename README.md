@@ -1,14 +1,16 @@
 # unikeys
 
 One table for every keybinding across VSCode, Cursor, Kiro, Antigravity, Zed, WebStorm,
-IntelliJ IDEA, PyCharm, Codex, Claude Code, Ghostty, cmux, iTerm2, Warp and Obsidian.
+IntelliJ IDEA, PyCharm, Codex, Claude Code, Claude Desktop, Ghostty, cmux, iTerm2, Warp and
+Obsidian.
 
 The **Agents** group is Codex (the Codex workspace inside the ChatGPT desktop app,
 `~/.codex/keybindings.json` — a relocated `$CODEX_HOME` is reached by naming the file
 in Apps) and **Claude Code**, the standalone terminal interface
-(`~/.claude/keybindings.json`, [officially documented](https://code.claude.com/docs/en/keybindings)).
-unikeys does **not** support Claude Desktop's Chat, Cowork, or Code-tab shortcuts — those
-are a separate, currently undocumented surface. See
+(`~/.claude/keybindings.json`, [officially documented](https://code.claude.com/docs/en/keybindings)),
+plus a **read-only** Claude Desktop column. Claude Desktop keeps its shortcuts in its own
+menu template rather than in any file, so unikeys shows them, read from a pinned app
+version, but cannot change them. See
 [`src/shared/adapters/__fixtures__/codex/README.md`](./src/shared/adapters/__fixtures__/codex/README.md)
 and [`.../claude-code/README.md`](./src/shared/adapters/__fixtures__/claude-code/README.md)
 for exactly what each contract promises and how it was verified.
@@ -55,7 +57,7 @@ Two consequences worth knowing:
 npm install
 npm run dev         # run the app as the App Store build behaves: sandboxed, folders granted
 npm run dev:dmg     # run the app as the dmg build behaves: no sandbox, no grants
-npm run dev:apps    # run against dev-home/, which has all fifteen apps configured
+npm run dev:apps    # run against dev-home/, which has all sixteen apps installed
 npm test            # vitest, the pure modules
 npm run typecheck   # main, renderer and tests
 npm run lint
@@ -74,14 +76,14 @@ sandbox in a development run. It is ignored in any packaged build.
 `npm run dev:apps` runs unikeys against [`dev-home/`](./dev-home/README.md) — a
 checked-in stand-in home directory holding every supported app's config at the
 exact path unikeys looks for it, plus a stand-in `.app` bundle so detection finds
-it. Fifteen populated columns, deliberately disagreeing with each other, on a
+it. Sixteen populated columns, deliberately disagreeing with each other, on a
 machine with none of the apps on it.
 
 It works by substituting one function. `realHome()` is where every standard
 config path and every `~/Applications` check is built from, so `UNIKEYS_DEV_HOME`
 redirects all of them at once; `UNIKEYS_DEV_USER_DATA` gives the run its own
 store, which is correctness rather than tidiness — sharing the real store would
-either scribble fifteen apps' worth of imported chords into it or present an
+either scribble sixteen apps' worth of imported chords into it or present an
 empty table. Both are inert in a packaged build.
 
 The run works on a copy, so saving does not dirty the repo, and
@@ -133,6 +135,6 @@ start empty rather than wrong, and the limitation is surfaced in the Apps panel.
 ## Not in the MVP
 
 Conflict detection, drift detection and re-import, user-defined actions, profiles,
-two-way sync, non-macOS platforms, apps beyond the fifteen, Claude Desktop shortcut
-support, and auto-reloading the target apps after a write. See
+two-way sync, non-macOS platforms, apps beyond the sixteen, changing Claude Desktop's
+built-in shortcuts, and auto-reloading the target apps after a write. See
 `.scratch/unikeys-mvp/spec.md`.

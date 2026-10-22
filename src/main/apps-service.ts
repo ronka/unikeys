@@ -12,7 +12,7 @@ import { join } from 'node:path'
 
 import { adapterFor } from '../shared/adapters'
 import type { ManagedBinding, ParsedBinding } from '../shared/adapters/types'
-import { APPS, type AppId } from '../shared/apps'
+import { APPS, isWritable, type AppId } from '../shared/apps'
 import { formatCanonical, parseCanonical, type Chord } from '../shared/chord'
 import type { Catalogue, CatalogueAction } from '../shared/catalogue/types'
 import type {
@@ -207,6 +207,24 @@ function readApp(app: AppId, config: AppConfig): AppReading {
     return { status: { ...base, health: 'disabled' }, userBindings: new Map(), defaults }
   }
 
+  // Nothing to read: a read-only app's column is its shipped defaults. Asked
+  // before `readConfig`, which would otherwise report a config path to name.
+  if (!isWritable(app)) {
+    return {
+      status: {
+        ...base,
+        health: installed ? 'read-only' : 'not-installed',
+        grantPath: undefined,
+        searchedPaths: [],
+        message: installed
+          ? `${descriptor.name}'s shortcuts are built into the app, so unikeys shows them but cannot change them.`
+          : `${descriptor.name} is not installed.`
+      },
+      userBindings: new Map(),
+      defaults
+    }
+  }
+
   const read = readConfig(app, config)
   if (!read.ok) {
     return {
@@ -281,7 +299,7 @@ export function importFromApps(store: Store, catalogue: Catalogue): ImportResult
     statuses.push(reading.status)
 
     if (reading.status.health === 'disabled') continue
-    if (reading.status.health === 'ok') {
+    if (reading.status.health === 'ok' || reading.status.health === 'read-only') {
       appsRead += 1
     } else if (
       reading.status.health !== 'config-not-created' &&
@@ -464,6 +482,19 @@ function groupByApp(request: WriteRequest, catalogue: Catalogue, store: Store): 
         app: entry.app,
         actionId: entry.actionId,
         reason: `${APPS[entry.app].name} is turned off in unikeys, so nothing was written to it.`,
+        deliberate: true
+      })
+      continue
+    }
+
+    // An app that keeps its shortcuts nowhere writable never takes a write. The
+    // reducer refuses to queue one, so this is a backstop for a hand-edited
+    // store — and settled rather than pending, because no retry can succeed.
+    if (!isWritable(entry.app)) {
+      dropped.push({
+        app: entry.app,
+        actionId: entry.actionId,
+        reason: `${APPS[entry.app].name}'s shortcuts are built into the app and cannot be changed.`,
         deliberate: true
       })
       continue

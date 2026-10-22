@@ -1,7 +1,7 @@
 import { Check, Combine, Copy, Minus, Pin } from 'lucide-react'
 
 import type { AppId } from '@shared/apps'
-import { APPS } from '@shared/apps'
+import { APPS, isWritable } from '@shared/apps'
 import type { Chord } from '@shared/chord'
 import type { RowMatchState } from '@shared/table/reducer'
 import type { CellState, RowView, TableView } from '@shared/table/view'
@@ -310,6 +310,7 @@ function Row({
                 onEdit={() => onStartEdit({ actionId: row.action.id, app })}
                 appName={APPS[app].name}
                 actionName={row.action.name}
+                readOnly={!isWritable(app)}
               />
             </div>
             {isEditing && (
@@ -401,12 +402,15 @@ function Cell({
   cell,
   onEdit,
   appName,
-  actionName
+  actionName,
+  readOnly
 }: {
   cell: CellState | undefined
   onEdit: () => void
   appName: string
   actionName: string
+  /** The app's shortcuts are built in, so the cell shows its chord and nothing more. */
+  readOnly: boolean
 }): React.JSX.Element | null {
   if (cell === undefined) return null
 
@@ -419,6 +423,27 @@ function Cell({
         title={`${appName} has no equivalent for ${actionName}`}
       >
         —
+      </span>
+    )
+  }
+
+  // Not a button: an editor that opens on a cell nothing can save would promise
+  // a change unikeys cannot make. No `def` badge either — every chord in a
+  // built-in column is a default, so the badge would say nothing.
+  if (readOnly) {
+    return (
+      <span
+        className="inline-block cursor-default px-[6px] py-[3px]"
+        title={`Built into ${appName}; unikeys cannot change it`}
+      >
+        <span
+          className={cn(
+            CHORD,
+            cell.kind === 'bound' ? 'text-muted-foreground' : 'text-faint italic'
+          )}
+        >
+          {cell.kind === 'bound' ? cell.display : 'not bound'}
+        </span>
       </span>
     )
   }

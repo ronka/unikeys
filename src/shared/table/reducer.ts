@@ -19,7 +19,7 @@
  * input. Every transition returns fresh objects.
  */
 
-import { APP_IDS, type AppId } from '../apps'
+import { APP_IDS, isWritable, type AppId } from '../apps'
 import { formatCanonical, parseCanonical, type Chord } from '../chord'
 import { isMapped, type Catalogue, type CatalogueAction } from '../catalogue/types'
 import {
@@ -172,9 +172,12 @@ export function enabledApps(store: Store): AppId[] {
  * currently enabled. A disabled app is not written to disk, but matching still
  * gives it the row's chord — otherwise re-enabling an app would bring back a
  * stale binding the user thought they had settled.
+ *
+ * A read-only app is left out. It cannot take the row's chord, so counting it
+ * as a candidate would leave a row it disagrees with unmatchable forever.
  */
 export function mappedApps(action: CatalogueAction): AppId[] {
-  return APP_IDS.filter((app) => isMapped(action, app))
+  return APP_IDS.filter((app) => isMapped(action, app) && isWritable(app))
 }
 
 /**
@@ -287,7 +290,8 @@ export function plannedCopy(
   from: AppId,
   to: readonly AppId[]
 ): PlannedWrite[] {
-  const targets = to.filter((app) => app !== from)
+  // A read-only app can be copied from, never into.
+  const targets = to.filter((app) => app !== from && isWritable(app))
   const copies: PlannedWrite[] = []
 
   for (const action of catalogue.actions) {
@@ -492,6 +496,9 @@ function writeCell(
   app: AppId,
   value: StoredChord
 ): TableState {
+  // The one gate every edit passes through, so no gesture can queue a change
+  // for an app whose shortcuts nothing can write.
+  if (!isWritable(app)) return state
   const pending = setPending(state.store.chords, state.pending, actionId, app, value)
   if (pending === state.pending) return state
   return { ...state, pending }

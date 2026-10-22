@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { APP_IDS, APPS } from '../apps'
+import { APP_IDS, APPS, isWritable } from '../apps'
 import { ACTIONS, CATALOGUE } from '../catalogue'
 import { chord, parseCanonical, stroke } from '../chord'
 import type { Catalogue } from '../catalogue/types'
@@ -217,8 +217,10 @@ describe('matching a row', () => {
    */
   it('reaches every mapped app of the shipped thirteen, and no other', () => {
     const action = ACTIONS.find((candidate) => candidate.id === 'navigate.command-palette')!
-    const mapped = APP_IDS.filter((app) => action.commands[app] !== undefined)
-    const unmapped = APP_IDS.filter((app) => action.commands[app] === undefined)
+    // A read-only app maps the row but can never take its chord, so it is left
+    // alone exactly like an unmapped one.
+    const mapped = APP_IDS.filter((app) => action.commands[app] !== undefined && isWritable(app))
+    const unmapped = APP_IDS.filter((app) => action.commands[app] === undefined || !isWritable(app))
 
     // The row is worth this test only if it really does span the table.
     expect(mapped.length).toBeGreaterThan(6)
@@ -827,5 +829,52 @@ describe('import and app configuration', () => {
     // Answering leaves `null` behind for good: "never asked" is not a state the
     // user can be put back into by this action.
     expect(state.store.analytics.enabled).toBeNull()
+  })
+})
+
+describe('a read-only app', () => {
+  // Against the shipped catalogue, which is the only one that maps Claude Desktop.
+  const toggle = ACTIONS.find((candidate) => candidate.id === 'terminal.toggle')!
+
+  function shippedState(): TableState {
+    return createTableState(
+      storeWith({
+        'terminal.toggle': {
+          vscode: imported('ctrl+`'),
+          'claude-desktop': { chord: 'cmd+j', origin: 'default' }
+        }
+      })
+    )
+  }
+
+  it('takes no edit', () => {
+    const state = shippedState()
+    const next = tableReducer(
+      state,
+      { type: 'setChord', actionId: 'terminal.toggle', app: 'claude-desktop', chord: save },
+      CATALOGUE
+    )
+    expect(next).toBe(state)
+  })
+
+  it('is not a match candidate, so its chord never blocks a row from settling', () => {
+    const state = shippedState()
+    expect(matchCandidates(state, toggle).map((candidate) => candidate.canonical)).toEqual([
+      'ctrl+`'
+    ])
+    const next = tableReducer(state, { type: 'matchRow', actionId: 'terminal.toggle' }, CATALOGUE)
+    expect(effectiveChord(next, 'terminal.toggle', 'claude-desktop')?.chord).toBe('cmd+j')
+    expect(rowMatchState(next, toggle)).toBe('settled')
+  })
+
+  it('can be copied from but never into', () => {
+    const state = shippedState()
+    const from = plannedCopy(state, CATALOGUE, 'claude-desktop', ['vscode'])
+    expect(from).toContainEqual({
+      actionId: 'terminal.toggle',
+      app: 'vscode',
+      value: { chord: 'cmd+j', origin: 'user' }
+    })
+    expect(plannedCopy(state, CATALOGUE, 'vscode', ['claude-desktop'])).toEqual([])
   })
 })
