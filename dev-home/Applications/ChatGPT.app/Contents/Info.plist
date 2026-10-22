@@ -6,10 +6,10 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>com.openai.chat</string>
+	<string>com.openai.codex</string>
 	<key>CFBundleName</key>
 	<string>ChatGPT</string>
 	<key>CFBundleShortVersionString</key>
-	<string>26.820.60940</string>
+	<string>26.1007.30912</string>
 </dict>
 </plist>

@@ -1,12 +1,12 @@
 # unikeys
 
 One table for every keybinding across VSCode, Cursor, Kiro, Antigravity, Zed, WebStorm,
-IntelliJ IDEA, PyCharm, Codex, Claude Code, Claude Desktop, Ghostty, cmux, iTerm2, Warp and
+IntelliJ IDEA, PyCharm, ChatGPT, Claude Code, Claude Desktop, Ghostty, cmux, iTerm2, Warp and
 Obsidian.
 
-The **Agents** group is Codex (the Codex workspace inside the ChatGPT desktop app,
-`~/.codex/keybindings.json` — a relocated `$CODEX_HOME` is reached by naming the file
-in Apps) and **Claude Code**, the standalone terminal interface
+The **Agents** group is **ChatGPT** (the desktop app Codex has been consolidated into,
+which still keeps its shortcuts in Codex's `~/.codex/keybindings.json` — a relocated
+`$CODEX_HOME` is reached by naming the file in Apps) and **Claude Code**, the standalone terminal interface
 (`~/.claude/keybindings.json`, [officially documented](https://code.claude.com/docs/en/keybindings)),
 plus a **read-only** Claude Desktop column. Claude Desktop keeps its shortcuts in its own
 menu template rather than in any file, so unikeys shows them, read from a pinned app
@@ -110,7 +110,8 @@ Codex and Claude Code sit between the two: neither has a GUI-captured fixture (C
 Settings UI is a native Electron app nothing here can drive; Claude Code's `/keybindings`
 requires an interactive terminal session), but neither is a blind guess either. Codex's
 schema, command ids, defaults and legacy migration map were confirmed by statically
-reading the installed ChatGPT.app `26.820.60940` bundle, cross-checked against OpenAI's
+reading the installed ChatGPT.app bundle (`26.820.60940`, re-verified against
+`26.1007.30912` after the consolidation), cross-checked against OpenAI's
 public Commands reference. Claude Code's is Anthropic's own documented, versioned
 contract, and the specific behaviors the plan flagged as unclear from docs alone —
 duplicate context blocks merging with a warning (last one wins), a clean file loading

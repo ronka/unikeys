@@ -1,5 +1,8 @@
 /**
- * The Codex adapter — the Codex workspace inside the ChatGPT desktop app.
+ * The ChatGPT adapter. Codex and ChatGPT are one desktop app now — the bundle
+ * is `ChatGPT.app` with the identifier `com.openai.codex` — and its
+ * keybindings file is still Codex's, so the format, the file and this module
+ * keep the Codex name while the column says ChatGPT.
  *
  * `~/.codex/keybindings.json` is a **private, undocumented format**, not a
  * published contract. Codex itself roots that path at `$CODEX_HOME` when the
@@ -8,7 +11,7 @@
  * `CODEX_HOME` is reached by naming the file in Apps instead. Everything
  * below was verified by statically reading the installed
  * `/Applications/ChatGPT.app/Contents/Resources/app.asar` for ChatGPT
- * `26.820.60940` — never by driving its Settings UI, which this project has no
+ * `26.1007.30912` (first verified against `26.820.60940`) — never by driving its Settings UI, which this project has no
  * way to automate, and never by runtime `.asar` extraction from unikeys itself,
  * which stays out of scope. See `__fixtures__/codex/README.md` for exactly what
  * was confirmed and how.
@@ -82,15 +85,20 @@ import type {
 // ---------------------------------------------------------------------------
 
 /**
- * Confirmed verbatim in the bundle as
- * `{closeTabOrWindow:[closeTab,closeWindow], newThread:newTask,
+ * Confirmed verbatim in the 26.1007.30912 bundle as
+ * `{closeTabOrWindow:[closeTab,closeWindow], focusQuickChat:openAvatarOverlay,
+ * newThread:newTask, searchThreadsOverlay:spotlightSearch,
+ * toggleBrowserPanel:stepWorkspaceLayout,
  * toggleSidePanelFullWidth:toggleMaximizeSidePanel}`. A legacy id that fans out
  * to more than one current command is read as bindings for all of them, but is
  * never itself rewritten — see the module comment.
  */
 const LEGACY_ALIASES: Record<string, readonly string[]> = {
   closeTabOrWindow: ['closeTab', 'closeWindow'],
+  focusQuickChat: ['openAvatarOverlay'],
   newThread: ['newTask'],
+  searchThreadsOverlay: ['spotlightSearch'],
+  toggleBrowserPanel: ['stepWorkspaceLayout'],
   toggleSidePanelFullWidth: ['toggleMaximizeSidePanel']
 }
 
@@ -612,10 +620,11 @@ const CURATED_DEFAULTS: Record<string, Chord> = {
 }
 
 const DEFAULTS_NOTE =
-  "Codex's keybindings.json is a private, undocumented format, verified against " +
-  'ChatGPT desktop 26.820.60940. Only the command ids and default shortcuts confirmed ' +
-  "against that build are curated here — a future ChatGPT update can change Codex's " +
-  'command registry without notice, and commands outside this curated set show no default.'
+  "ChatGPT's keybindings.json (kept in ~/.codex) is a private, undocumented format, " +
+  'verified against ChatGPT desktop 26.1007.30912. Only the command ids and default ' +
+  'shortcuts confirmed against that build are curated here — a future ChatGPT update can ' +
+  'change its command registry without notice, and commands outside this curated set ' +
+  'show no default.'
 
 function defaults(app: AppId): DefaultsReport {
   if (app !== 'codex') {

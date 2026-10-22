@@ -46,7 +46,7 @@ real capture existed it was used.
 | `Library/Application Support/iTerm2/DynamicProfiles/unikeys.json` | **Real, but unikeys' own.** Byte for byte `__fixtures__/iterm2/captured-3.6.11.json`, which is a Dynamic Profile unikeys wrote and was then confirmed line by line to behave as intended in a live iTerm2 3.6.11. That makes it verified against a real app — not a capture of a config someone else had, which is what the Antigravity row is. |
 | `Library/Application Support/Antigravity/User/keybindings.json` | **Captured then extended.** The header, the four-space indent, the absent trailing newline and the `composerMode.agent` entry are real, from Antigravity 1.16.5. Four mapped bindings were appended, because the capture's one binding is a fork-only command the catalogue does not map — on its own it gives an empty column. `__fixtures__/vscode/captured-antigravity.json` is the pristine copy. |
 | `.config/cmux/cmux.json` | Authored, over the real `template-0.64.22.jsonc` header. |
-| `.codex/keybindings.json` | **Authored, asar-verified.** Codex's schema, command ids, and default shortcuts were confirmed by statically reading the installed ChatGPT.app `26.820.60940` bundle — not by clicking through its Settings UI, which nothing here can drive. See `src/shared/adapters/__fixtures__/codex/README.md`. |
+| `.codex/keybindings.json` | **Authored, asar-verified.** Codex's schema, command ids, and default shortcuts were confirmed by statically reading the installed ChatGPT.app bundle (`26.820.60940`, re-verified against `26.1007.30912`) — not by clicking through its Settings UI, which nothing here can drive. See `src/shared/adapters/__fixtures__/codex/README.md`. |
 | `.claude/keybindings.json` | **Authored, live-verified.** The schema is Anthropic's public contract; the specific bindings here were exercised against a real, running `claude --version 2.1.246` and confirmed to load with the expected warnings (or none) before this file was written. See `src/shared/adapters/__fixtures__/claude-code/README.md`. |
 | everything else | Authored. |
 
@@ -74,7 +74,7 @@ Not every app is in the happy path, deliberately:
 - **JetBrains** has one versioned directory per IDE with one keymap `.xml`
   inside. Add a second version directory to exercise `expandGlob` picking the
   newest.
-- **Codex**'s first-save creation path (a fresh `[]\n` file) is not
+- **ChatGPT**'s first-save creation path (a fresh `[]\n` file) is not
   represented here on purpose — `.codex/keybindings.json` is populated so the
   column has something to show. Delete it from the working copy
   (`.dev-home/home/.codex/keybindings.json`) to see that path instead.

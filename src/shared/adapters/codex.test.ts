@@ -165,6 +165,21 @@ describe('parsing', () => {
     expect(result.bindings.some((b) => b.command === 'toggleSidePanelFullWidth')).toBe(false)
     expect(result.bindings.some((b) => b.command === 'closeTabOrWindow')).toBe(false)
   })
+
+  it('parses the migrations added by the ChatGPT consolidation', () => {
+    const result = parsed(
+      JSON.stringify([
+        { command: 'focusQuickChat', key: 'Alt+Space' },
+        { command: 'searchThreadsOverlay', key: 'CmdOrCtrl+P' },
+        { command: 'toggleBrowserPanel', key: 'CmdOrCtrl+Shift+B' }
+      ])
+    )
+    expect(result.bindings.map((b) => b.command)).toEqual([
+      'openAvatarOverlay',
+      'spotlightSearch',
+      'stepWorkspaceLayout'
+    ])
+  })
 })
 
 describe('merging', () => {
@@ -351,7 +366,7 @@ describe('defaults', () => {
   it('reports partial availability with a version-pinned note', () => {
     const report = codexAdapter.defaults('codex')
     expect(report.availability).toBe('partial')
-    expect(report.note).toMatch(/26\.820\.60940/)
+    expect(report.note).toMatch(/26\.1007\.30912/)
   })
 
   it('ships a default for every curated command id', () => {

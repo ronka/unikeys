@@ -6,9 +6,10 @@ real config files — every app but Claude Desktop, whose column is read-only.
 
 ### Support boundary: Claude Code and Claude Desktop are two columns
 
-The **Agents** category (see [[app]]) holds three columns: **Codex**, the Codex workspace
-inside the ChatGPT desktop app (`$CODEX_HOME/keybindings.json`, a private and
-undocumented format verified against a pinned ChatGPT version); **Claude Code**, the
+The **Agents** category (see [[app]]) holds three columns: **ChatGPT**, the desktop app
+Codex has been consolidated into (`$CODEX_HOME/keybindings.json`, a private and
+undocumented format verified against a pinned ChatGPT version — its app id stays
+`codex`); **Claude Code**, the
 standalone terminal interface (`~/.claude/keybindings.json`, Anthropic's officially
 documented contract); and **Claude Desktop**, the desktop app. "Claude Code" always means
 the terminal program, and its keybindings file does not apply to Claude Desktop.

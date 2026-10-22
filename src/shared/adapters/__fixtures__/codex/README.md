@@ -11,9 +11,14 @@ project's tooling cannot drive. If you can run through that flow by hand, please
 replace `authored-populated.json` with a real `captured-<version>.json` and
 delete this caveat — that remains the better source.
 
-- **App version pinned**: ChatGPT.app `26.820.60940` (`CFBundleVersion` `7119`),
-  confirmed installed and exactly matching the plan's pin on 2026-08-26 via
-  `defaults read .../Info.plist CFBundleShortVersionString`.
+- **App version pinned**: ChatGPT.app `26.1007.30912` (`CFBundleVersion` `20156`),
+  re-verified on 2026-10-22 after Codex and ChatGPT were consolidated into one
+  app: the bundle is still `ChatGPT.app`, now with the identifier
+  `com.openai.codex` (its `package.json` names it `openai-codex-electron`). The
+  file, location, schema and every curated command id and default below are
+  unchanged from the first pin, ChatGPT.app `26.820.60940` (`CFBundleVersion`
+  `7119`, verified 2026-08-26), except where noted. unikeys' column is labelled
+  **ChatGPT** since the consolidation; its internal app id stays `codex`.
 - **File name and location**: `keybindings.json`, confirmed literally in the
   bundle as `EZ=\`keybindings.json\`` alongside
   `env.CODEX_HOME??join(homedir(),'.codex')` — i.e. `$CODEX_HOME/keybindings.json`
@@ -34,9 +39,16 @@ delete this caveat — that remains the better source.
   app's own writer sorts by command and pretty-prints with two spaces and a
   trailing newline, exactly as the plan states. unikeys deliberately does
   **not** reproduce this sort — see the adapter's module comment for why.
-- **Legacy migration map**: confirmed verbatim in the bundle as
-  `DZ={closeTabOrWindow:[\`closeTab\`,\`closeWindow\`],newThread:\`newTask\`,toggleSidePanelFullWidth:\`toggleMaximizeSidePanel\`}`.
-  All three migrations are exercised in `codex.test.ts`.
+- **Legacy migration map**: confirmed verbatim in the 26.1007.30912 bundle as
+  `iK={closeTabOrWindow:[\`closeTab\`,\`closeWindow\`],focusQuickChat:\`openAvatarOverlay\`,newThread:\`newTask\`,searchThreadsOverlay:\`spotlightSearch\`,toggleBrowserPanel:\`stepWorkspaceLayout\`,toggleSidePanelFullWidth:\`toggleMaximizeSidePanel\`}`.
+  The consolidation added `focusQuickChat`, `searchThreadsOverlay` and
+  `toggleBrowserPanel` to the original three. All six are exercised in
+  `codex.test.ts`.
+- **Next/previous tab on macOS** (26.1007.30912): the registry now lists macOS
+  platform defaults `Ctrl+Tab` / `Ctrl+Shift+Tab` first, with `Command+Shift+]` /
+  `Command+Shift+[` and `Command+Alt+Right/Left` still bound. unikeys keeps
+  `Cmd+Shift+]` / `Cmd+Shift+[` as the curated default, since it is still a
+  shipped binding and is what the other apps' tab rows use.
 - **Command ids and labels curated below**: each id was found verbatim in the
   command registry (`cZ=[...]`) and its visible label was read from the
   `defaultMessage` English source strings (a react-intl-style catalog embedded

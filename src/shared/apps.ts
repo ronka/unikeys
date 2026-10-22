@@ -237,13 +237,16 @@ export const APPS: Record<AppId, AppDescriptor> = {
   },
   codex: {
     id: 'codex',
-    name: 'Codex',
+    // Codex and ChatGPT are one desktop app now, ChatGPT.app, so the column
+    // carries the name users see. The id stays `codex`: stores, history and
+    // sync all key cells by it, and the keybindings file is still Codex's.
+    name: 'ChatGPT',
     format: 'codex-keybindings',
     category: 'agent',
     configPaths: ['.codex/keybindings.json'],
     grantPath: '.codex',
-    // ChatGPT renamed its desktop bundle away from a dedicated Codex.app; the
-    // legacy paths stay so a machine not yet migrated still detects Codex.
+    // Codex.app was folded into ChatGPT.app; the legacy paths stay so a machine
+    // still running a standalone Codex.app is detected too.
     installPaths: [
       '/Applications/ChatGPT.app',
       '~/Applications/ChatGPT.app',
