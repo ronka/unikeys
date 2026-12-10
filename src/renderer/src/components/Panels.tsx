@@ -4,9 +4,11 @@ import { APPS, type AppId } from '@shared/apps'
 import { formatDisplay, parseCanonical, type Chord } from '@shared/chord'
 import type { DroppedBinding, ImportResult, WriteResult } from '@shared/ipc'
 import type { MatchCandidate, PendingChange } from '@shared/table/reducer'
+import { importHeadline } from '@shared/import-headline'
 import type { ImportSummary } from '@shared/table/view'
 import { count } from '@shared/text'
 
+import { AppLogo } from '@/components/AppLogo'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -227,12 +229,13 @@ export function ImportSummaryPanel({
   result: ImportResult
   onClose: () => void
 }): React.JSX.Element {
+  const headline = importHeadline(summary, result)
   return (
     <Modal
       title="Imported your keybindings"
-      description="Nothing was written to your apps. Start with the highlighted rows."
+      description={headline.description}
       onClose={onClose}
-      footer={<Button onClick={onClose}>Show me the table</Button>}
+      footer={<Button onClick={onClose}>{headline.action}</Button>}
     >
       <ImportSummaryBody summary={summary} result={result} />
     </Modal>
@@ -261,10 +264,13 @@ export function ImportSummaryBody({
       {result.appsFailed.length > 0 && (
         <div className="text-destructive text-sm">
           <p>unikeys could not read:</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+          <ul className="mt-1 space-y-1">
             {result.appsFailed.map((failure) => (
-              <li key={failure.app}>
-                <strong className="font-medium">{failure.name}</strong> — {failure.reason}
+              <li key={failure.app} className="flex items-start gap-2">
+                <AppLogo app={failure.app} className="mt-0.5 text-current" />
+                <span>
+                  <strong className="font-medium">{failure.name}</strong> — {failure.reason}
+                </span>
               </li>
             ))}
           </ul>

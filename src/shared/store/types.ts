@@ -130,6 +130,14 @@ export interface Store {
    */
   onboardingCompleted: boolean
   /**
+   * How many times the onboarding wizard was closed without finishing. Past
+   * `ONBOARDING_AUTO_REOPEN_LIMIT` the wizard stops opening itself on launch and
+   * a "Finish setup" banner takes its place: analytics showed people closing it
+   * six and twelve times over, often within minutes, which is a modal fighting
+   * the user rather than helping them. Additive, like `onboardingCompleted`.
+   */
+  onboardingDismissals: number
+  /**
    * Where backups go. Additive on purpose, like `grants`: no schema bump, so a
    * store still travels between the dmg and App Store builds in both
    * directions — the dmg build reads the key and ignores it.
@@ -157,6 +165,13 @@ export interface AnalyticsConfig {
   enabled: boolean | null
 }
 
+/**
+ * How many times the onboarding wizard opens itself on launch after being
+ * closed. Once the user has closed it this many times it waits behind a banner
+ * instead.
+ */
+export const ONBOARDING_AUTO_REOPEN_LIMIT = 2
+
 export function createEmptyStore(): Store {
   return {
     schemaVersion: STORE_SCHEMA_VERSION,
@@ -166,6 +181,7 @@ export function createEmptyStore(): Store {
     chords: {},
     firstRunCompleted: false,
     onboardingCompleted: false,
+    onboardingDismissals: 0,
     backups: { directory: null, grants: {} },
     analytics: { distinctId: newDistinctId(), enabled: null }
   }
@@ -260,6 +276,12 @@ export function deserializeStore(text: string): DeserializeOutcome {
     onboardingCompleted:
       data.onboardingCompleted === true ||
       (data.onboardingCompleted === undefined && data.firstRunCompleted === true),
+    onboardingDismissals:
+      typeof data.onboardingDismissals === 'number' &&
+      Number.isInteger(data.onboardingDismissals) &&
+      data.onboardingDismissals > 0
+        ? data.onboardingDismissals
+        : 0,
     // A document written before the field existed has no backups folder, which
     // is the same state as never having chosen one — so an upgrading user is
     // asked at their next save rather than silently left without backups.

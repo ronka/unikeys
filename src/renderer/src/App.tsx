@@ -26,7 +26,12 @@ import {
   type MatchCandidate
 } from '@shared/table/reducer'
 import { savedCells } from '@shared/table/save-outcome'
-import { isCellUnseen, type BackupsLocation, type Store } from '@shared/store/types'
+import {
+  isCellUnseen,
+  ONBOARDING_AUTO_REOPEN_LIMIT,
+  type BackupsLocation,
+  type Store
+} from '@shared/store/types'
 import { buildTableView, summarizeImport } from '@shared/table/view'
 import { type EditTarget } from './components/KeysTable'
 import {
@@ -239,8 +244,19 @@ function App(): React.JSX.Element {
 
         if (needsOnboarding) {
           setImportResult(imported)
-          setOverlay('onboarding')
-          void window.unikeys.track({ name: 'onboarding_started' })
+          // Past the limit the wizard waits behind the "Finish setup" banner
+          // rather than opening over the table again: someone who has closed
+          // it twice has said what they think of being greeted by it.
+          if (result.store.onboardingDismissals < ONBOARDING_AUTO_REOPEN_LIMIT) {
+            setOverlay('onboarding')
+            void window.unikeys.track({
+              name: 'onboarding_started',
+              properties: {
+                apps_preselected_count: APP_IDS.filter((app) => result.store.apps[app].enabled)
+                  .length
+              }
+            })
+          }
         } else if (firstRun) {
           // The summary reports on the whole table, which only tells the truth
           // on a real first run. Reachable without onboarding only through a
@@ -318,6 +334,25 @@ function App(): React.JSX.Element {
    */
   const unreadableApps = unreadable.map((status) => status.app).join(',')
   const [dismissedUnreadable, setDismissedUnreadable] = useState<string | null>(null)
+
+  /**
+   * Switched-on apps unikeys has not been able to look at yet, because it is
+   * waiting on the user to grant a folder or name a config. Deliberately not
+   * `isHealthProblem`: neither is a fault, so the unreadable banner stays
+   * silent about them — which is how the App Store build used to leave people
+   * staring at a table of built-in defaults with no hint that their own
+   * bindings were one grant away.
+   */
+  const needsAccess = useMemo(
+    () =>
+      statuses.filter(
+        (s) => s.enabled && (s.health === 'grant-required' || s.health === 'config-path-required')
+      ),
+    [statuses]
+  )
+  const needsAccessApps = needsAccess.map((status) => status.app).join(',')
+  const [dismissedNeedsAccess, setDismissedNeedsAccess] = useState<string | null>(null)
+  const noAppsEnabled = statuses.length > 0 && !statuses.some((s) => s.enabled)
 
   const view = useMemo(
     () => buildTableView(state, CATALOGUE, { search, appFilter: appFilter ?? undefined }),
@@ -620,6 +655,63 @@ function App(): React.JSX.Element {
 
           {notice && <Banner onDismiss={() => setNotice(null)}>{notice}</Banner>}
 
+          {/* Setup comes first: until it is done, the access and empty-table
+              banners below would be describing a half-finished wizard. */}
+          {!state.store.onboardingCompleted && overlay !== 'onboarding' && statuses.length > 0 && (
+            <Banner
+              action={
+                <Button
+                  size="xs"
+                  onClick={() => {
+                    setOverlay('onboarding')
+                    void window.unikeys.track({
+                      name: 'onboarding_started',
+                      properties: {
+                        apps_preselected_count: APP_IDS.filter(
+                          (app) => state.store.apps[app].enabled
+                        ).length
+                      }
+                    })
+                  }}
+                >
+                  Finish setup
+                </Button>
+              }
+            >
+              Setup isn&rsquo;t finished, so unikeys may not have read your apps yet.
+            </Banner>
+          )}
+
+          {state.store.onboardingCompleted && noAppsEnabled && (
+            <Banner
+              action={
+                <Button size="xs" variant="outline" onClick={() => setPage('apps')}>
+                  Choose apps
+                </Button>
+              }
+            >
+              No apps are switched on, so there is nothing to compare yet.
+            </Banner>
+          )}
+
+          {state.store.onboardingCompleted &&
+            needsAccess.length > 0 &&
+            dismissedNeedsAccess !== needsAccessApps && (
+              <Banner
+                onDismiss={() => setDismissedNeedsAccess(needsAccessApps)}
+                action={
+                  <Button size="xs" variant="outline" onClick={() => setPage('apps')}>
+                    {sandboxed ? 'Grant access' : 'Choose configs'}
+                  </Button>
+                }
+              >
+                unikeys hasn&rsquo;t read your own bindings for{' '}
+                {needsAccess.map((s) => s.name).join(', ')} yet, so{' '}
+                {needsAccess.length === 1 ? 'its column shows' : 'their columns show'} only built-in
+                shortcuts.
+              </Banner>
+            )}
+
           {unreadable.length > 0 && dismissedUnreadable !== unreadableApps && (
             <Banner
               onDismiss={() => setDismissedUnreadable(unreadableApps)}
@@ -754,7 +846,10 @@ function App(): React.JSX.Element {
           }}
           // Dismissing leaves the store untouched, so the wizard comes back on
           // the next launch — quitting mid-setup is not finishing it.
-          onDismiss={() => setOverlay('none')}
+          onDismiss={() => {
+            dispatch({ type: 'recordOnboardingDismissed' })
+            setOverlay('none')
+          }}
         />
       )}
 
@@ -827,7 +922,8 @@ function Banner({
   children
 }: {
   variant?: 'destructive'
-  onDismiss: () => void
+  /** Omitted for a banner that goes away only by being acted on. */
+  onDismiss?: () => void
   action?: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
@@ -836,9 +932,11 @@ function Banner({
       <AlertDescription className="flex flex-wrap items-center gap-2">
         <span className="flex-1">{children}</span>
         {action}
-        <Button size="xs" variant="ghost" aria-label="Dismiss" onClick={onDismiss}>
-          <X />
-        </Button>
+        {onDismiss && (
+          <Button size="xs" variant="ghost" aria-label="Dismiss" onClick={onDismiss}>
+            <X />
+          </Button>
+        )}
       </AlertDescription>
     </Alert>
   )

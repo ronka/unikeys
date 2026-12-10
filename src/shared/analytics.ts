@@ -79,7 +79,17 @@ export interface AmbientContext {
 
 export type AnalyticsEvent =
   | { name: 'app_launched'; properties: { apps_enabled_count: number } }
-  | { name: 'onboarding_started'; properties?: undefined }
+  | {
+      name: 'onboarding_started'
+      properties: {
+        /**
+         * How many apps the pick step opens with ticked — on a fresh store, the
+         * ones install detection found. Zero across the App Store cohort is what
+         * says detection cannot see `/Applications` from inside the sandbox.
+         */
+        apps_preselected_count: number
+      }
+    }
   | { name: 'onboarding_step_completed'; properties: { step: OnboardingStep } }
   | {
       name: 'onboarding_completed'
@@ -150,7 +160,7 @@ export const EVENT_PROPERTIES: {
   >
 } = {
   app_launched: ['apps_enabled_count'],
-  onboarding_started: [],
+  onboarding_started: ['apps_preselected_count'],
   onboarding_step_completed: ['step'],
   onboarding_completed: ['apps_selected_count', 'apps_granted_count'],
   onboarding_dismissed: ['at_step'],

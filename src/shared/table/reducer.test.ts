@@ -772,6 +772,17 @@ describe('import and app configuration', () => {
     expect(state.store.onboardingCompleted).toBe(false)
   })
 
+  it('counts onboarding dismissals without touching anything else', () => {
+    const state = createTableState(storeWith({ 'file.save': { vscode: imported('cmd+s') } }))
+    const once = run(state, { type: 'recordOnboardingDismissed' })
+    const twice = run(once, { type: 'recordOnboardingDismissed' })
+
+    expect(twice.store.onboardingDismissals).toBe(2)
+    expect(twice.store.onboardingCompleted).toBe(false)
+    expect(twice.store.chords).toEqual(state.store.chords)
+    expect(state.store.onboardingDismissals).toBe(0)
+  })
+
   it('records the backups folder, replacing the previous one', () => {
     const state = run(createTableState(storeWith({ 'file.save': { vscode: imported('cmd+s') } })), {
       type: 'setChord',

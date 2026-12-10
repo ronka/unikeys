@@ -9,6 +9,8 @@ import { count } from '@shared/text'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { AppLogo } from '@/components/AppLogo'
+import { importHeadline } from '@shared/import-headline'
 import { ImportSummaryBody, Modal } from './Panels'
 
 /** The wizard's position in its flow. */
@@ -66,6 +68,16 @@ export function OnboardingWizard({
     () => new Set(APP_IDS.filter((app) => store.apps[app].enabled))
   )
   /**
+   * Whether the picker opened with nothing ticked. Frozen at mount, not read off
+   * `selected`, so the explanation does not appear when the user unticks their
+   * last app themselves — it is about what unikeys found, not what they chose.
+   *
+   * On the App Store build this was nearly everyone: detection found nothing,
+   * the list opened blank with Continue disabled, and people left within
+   * seconds because the screen read as "unikeys sees none of your apps".
+   */
+  const [openedEmpty] = useState(() => !APP_IDS.some((app) => store.apps[app].enabled))
+  /**
    * Frozen when the picker is left, not derived: granting an app changes its
    * status, and a live queue would reshuffle under the user mid-walk.
    */
@@ -73,7 +85,11 @@ export function OnboardingWizard({
   const [queueIndex, setQueueIndex] = useState(0)
   /** Why the current app's picker was refused, shown inline until retried. */
   const [stepError, setStepError] = useState<string | null>(null)
+  /** True while Continue re-reads app health for the new selection. */
+  const [checking, setChecking] = useState(false)
   const [importing, setImporting] = useState(false)
+  /** Set once the results step's own import has finished, failed or not. */
+  const [reimportDone, setReimportDone] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
   // A ref rather than state: StrictMode double-invokes effects, and the second
   // run must see the first one's claim immediately or the import runs twice.
@@ -85,7 +101,10 @@ export function OnboardingWizard({
     setImporting(true)
     onReimport()
       .catch((cause: Error) => setImportError(`Could not read your apps: ${cause.message}`))
-      .finally(() => setImporting(false))
+      .finally(() => {
+        setImporting(false)
+        setReimportDone(true)
+      })
   }, [step, onReimport])
 
   const byId = new Map(statuses.map((status) => [status.app, status]))
@@ -125,7 +144,10 @@ export function OnboardingWizard({
         // there was a question. `onboarding_started` fires from here rather
         // than when the wizard opened, because at that moment there was no
         // consent to send it under and the funnel would have begun with a gap.
-        void window.unikeys.track({ name: 'onboarding_started' })
+        void window.unikeys.track({
+          name: 'onboarding_started',
+          properties: { apps_preselected_count: selected.size }
+        })
         void window.unikeys.track({
           name: 'onboarding_step_completed',
           properties: { step: 'consent' }
@@ -189,7 +211,7 @@ export function OnboardingWizard({
               Skip setup
             </Button>
             <Button
-              disabled={selected.size === 0}
+              disabled={selected.size === 0 || checking}
               onClick={() => {
                 // Only the changes: re-dispatching an unchanged flag would
                 // still be harmless, but the diff keeps the store history
@@ -198,17 +220,39 @@ export function OnboardingWizard({
                   const want = selected.has(app)
                   if (want !== store.apps[app].enabled) onSetAppEnabled(app, want)
                 }
-                const next = accessQueue(statuses, selected, sandboxed)
-                setQueue(next)
-                setQueueIndex(0)
-                setStepError(null)
-                void window.unikeys.track({
-                  name: 'onboarding_step_completed',
-                  properties: { step: 'pick' }
-                })
-                // Nothing to ask for — a replay with grants in place, or a dmg
-                // build whose configs all resolved — goes straight to results.
-                setStep(next.length === 0 ? 'results' : 'access')
+                // The queue is built from statuses read *with the new
+                // selection*, not from the `statuses` prop. That prop was read
+                // while the apps just ticked were still off, so every one of
+                // them is `disabled` there, and `disabled` is never queued. On
+                // the App Store build, where detection leaves every app off,
+                // that meant the queue was always empty: the wizard jumped
+                // straight to results without asking for a single folder, and
+                // no config was ever read. The prop does refresh after the
+                // toggles above, but only once this handler has returned.
+                const apps = Object.fromEntries(
+                  APP_IDS.map((app) => [app, { ...store.apps[app], enabled: selected.has(app) }])
+                ) as Store['apps']
+                setChecking(true)
+                void window.unikeys
+                  .refreshStatuses(apps)
+                  // A failed read falls back to what is on screen: worse, but
+                  // no worse than before, and the Apps page can still grant.
+                  .catch(() => statuses)
+                  .then((fresh) => {
+                    const next = accessQueue(fresh, selected, sandboxed)
+                    setQueue(next)
+                    setQueueIndex(0)
+                    setStepError(null)
+                    void window.unikeys.track({
+                      name: 'onboarding_step_completed',
+                      properties: { step: 'pick' }
+                    })
+                    // Nothing to ask for — a replay with grants in place, or a
+                    // dmg build whose configs all resolved — goes straight to
+                    // results.
+                    setStep(next.length === 0 ? 'results' : 'access')
+                  })
+                  .finally(() => setChecking(false))
               }}
             >
               Continue
@@ -217,6 +261,12 @@ export function OnboardingWizard({
         }
       >
         <div className="space-y-4">
+          {openedEmpty && (
+            <p className="bg-accent text-muted-foreground rounded-lg p-3 text-sm">
+              unikeys couldn&rsquo;t tell which of these you have installed, so nothing is ticked
+              yet. Tick the apps you use, then press Continue.
+            </p>
+          )}
           {CATEGORY_IDS.map((category) => (
             <section key={category}>
               <h3 className="text-muted-foreground mb-1.5 text-xs font-medium tracking-wide uppercase">
@@ -237,11 +287,13 @@ export function OnboardingWizard({
                           })
                         }
                       />
+                      <AppLogo app={app} />
                       <span className="flex-1 text-sm font-medium">{APPS[app].name}</span>
-                      {/* Still selectable: under the sandbox unikeys cannot
-                          always see an install, so "not installed" is a hint,
-                          not a verdict. */}
-                      {byId.get(app)?.health === 'not-installed' && (
+                      {/* Still selectable, and not shown at all under the
+                          sandbox: there unikeys cannot reliably see an install,
+                          and a wrong "not installed" next to an app the user
+                          has is exactly what makes them give up here. */}
+                      {!sandboxed && byId.get(app)?.health === 'not-installed' && (
                         <span className="text-faint text-xs">not installed</span>
                       )}
                     </label>
@@ -312,7 +364,10 @@ export function OnboardingWizard({
           <p className="text-faint text-xs">
             App {queueIndex + 1} of {queue.length}
           </p>
-          <p className="text-sm font-semibold">{APPS[app].name}</p>
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <AppLogo app={app} className="text-foreground size-5" />
+            {APPS[app].name}
+          </p>
           {status?.message && <p className="text-muted-foreground text-sm">{status.message}</p>}
           {stepError && <p className="text-destructive text-sm">{stepError}</p>}
         </div>
@@ -323,13 +378,18 @@ export function OnboardingWizard({
   // The results step. Judged from live statuses rather than a skip counter, so
   // it also covers an app whose grant landed but whose config still failed.
   const remaining = accessQueue(statuses, selected, sandboxed)
+  // Only once the re-import has landed: before that, `result` is the launch
+  // import, read before the user picked anything.
+  const headline = reimportDone && result ? importHeadline(summary, result) : null
 
   return (
     <Modal
       title="You're set up"
-      description="unikeys read the apps you picked. Nothing was written to them."
+      description={
+        headline?.description ?? 'Reading the apps you picked. Nothing is written to them.'
+      }
       onClose={dismiss}
-      footer={<Button onClick={finish}>Done</Button>}
+      footer={<Button onClick={finish}>{headline?.action ?? 'Done'}</Button>}
     >
       {importing ? (
         <p className="text-muted-foreground text-sm">Reading your keybindings…</p>
@@ -338,10 +398,23 @@ export function OnboardingWizard({
           {importError && <p className="text-destructive text-sm">{importError}</p>}
           {result && <ImportSummaryBody summary={summary} result={result} />}
           {remaining.length > 0 && (
-            <p className="text-muted-foreground text-sm">
-              {count(remaining.length, 'app')} still {remaining.length === 1 ? 'needs' : 'need'}{' '}
-              access — you can grant it any time from the Apps page.
-            </p>
+            <div className="text-muted-foreground space-y-1.5 text-sm">
+              <p>
+                {count(remaining.length, 'app')} still {remaining.length === 1 ? 'needs' : 'need'}{' '}
+                access — you can grant it any time from the Apps page.
+              </p>
+              <ul className="flex flex-wrap gap-1.5">
+                {remaining.map((app) => (
+                  <li
+                    key={app}
+                    className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs"
+                  >
+                    <AppLogo app={app} className="size-3.5" />
+                    {APPS[app].name}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </>
       )}

@@ -124,6 +124,7 @@ export type TableAction =
    * like every other store patch.
    */
   | { type: 'setOnboardingCompleted'; completed: boolean }
+  | { type: 'recordOnboardingDismissed' }
   /**
    * Records the folder the user just chose for backups, and the bookmark that
    * opens it.
@@ -453,6 +454,12 @@ export function tableReducer(
       return {
         ...state,
         store: { ...state.store, onboardingCompleted: action.completed }
+      }
+
+    case 'recordOnboardingDismissed':
+      return {
+        ...state,
+        store: { ...state.store, onboardingDismissals: state.store.onboardingDismissals + 1 }
       }
 
     case 'setBackupsLocation':

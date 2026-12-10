@@ -92,6 +92,32 @@ describe('deserializeStore', () => {
     })
   })
 
+  describe('onboardingDismissals', () => {
+    const read = (document: object): number => {
+      const outcome = deserializeStore(JSON.stringify({ schemaVersion: 1, ...document }))
+      if (!outcome.ok) throw new Error(outcome.error)
+      return outcome.store.onboardingDismissals
+    }
+
+    it('starts at zero, including for a store written before the field existed', () => {
+      expect(createEmptyStore().onboardingDismissals).toBe(0)
+      expect(read({ firstRunCompleted: true })).toBe(0)
+    })
+
+    it('round-trips a count', () => {
+      const store = { ...createEmptyStore(), onboardingDismissals: 3 }
+      const outcome = deserializeStore(serializeStore(store))
+      if (!outcome.ok) throw new Error(outcome.error)
+      expect(outcome.store.onboardingDismissals).toBe(3)
+    })
+
+    it('reads anything that is not a positive whole number as zero', () => {
+      for (const value of [-1, 1.5, '2', null, Number.NaN]) {
+        expect(read({ onboardingDismissals: value })).toBe(0)
+      }
+    })
+  })
+
   describe('backups', () => {
     const read = (document: object): ReturnType<typeof createEmptyStore>['backups'] => {
       const outcome = deserializeStore(JSON.stringify({ schemaVersion: 1, ...document }))
