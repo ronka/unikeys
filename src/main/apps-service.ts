@@ -303,16 +303,21 @@ export function importFromApps(store: Store, catalogue: Catalogue): ImportResult
       appsRead += 1
     } else if (
       reading.status.health !== 'config-not-created' &&
-      reading.status.health !== 'grant-required'
+      reading.status.health !== 'grant-required' &&
+      reading.status.health !== 'config-path-required'
     ) {
-      // Two unhealthy states report nothing here, for the same reason: they are
-      // ordinary, and listing them under "could not read" turns the normal
+      // Three unhealthy states report nothing here, for the same reason: they
+      // are ordinary, and listing them under "could not read" turns the normal
       // state of a fresh install into an error the user goes looking for a fix
       // to. A config unikeys will create on the first save is one. A config
-      // waiting on a grant is the other — and in the App Store build that is
+      // waiting on a grant is another — and in the App Store build that is
       // every app on first run, so without this exemption the very first thing
-      // a new user sees is thirteen apps unikeys says it could not read.
-      // Neither is `continue`d: their apps' shipped defaults still import below.
+      // a new user sees is thirteen apps unikeys says it could not read. An app
+      // with no standard config location (Obsidian) is the third: it is waiting
+      // for the user to point at one, exactly like a grant, and the wizard's
+      // results step already counts it under "still needs access" — listing it
+      // here as well put the same app on screen twice, once in red.
+      // None is `continue`d: their apps' shipped defaults still import below.
       appsFailed.push({
         app,
         name: APPS[app].name,
